@@ -302,7 +302,7 @@
 
     <div class="grid-2">
       <div class="card">
-        <div class="card-title">📊 v1.0 vs v2.0 (1-step & 20h 자기회귀) R² / MAPE(%) 비교</div>
+        <div class="card-title">📊 v1.0 vs v2.0 (1-step & 20h 자기회귀) R² / MAPE(% 평균 절대 백분율 오차) 비교</div>
         <div class="card-sub">주말 MAPE 107.8% → 21.5%로 약 5배 개선, 실제 추론과 동일한 20시간 순차 롤아웃에서도 R² 0.954 유지</div>
         <div class="chart-box"><canvas id="chartMetricsCompare"></canvas></div>
       </div>
@@ -542,25 +542,88 @@
         }
       });
 
-      // Chart 5: A2 Safety Violation
+      // Chart 5: A2 Safety Violation (A1 0.0% 시각화 보완)
       destroyChart('chartA2Safety');
       const disp = a2.dispatch_surrogate;
+      const a2Vals = [
+        Number(disp.a2_safety_violation_pct ?? 0),
+        Number(disp.a2_target_miss_pct ?? 0),
+        Number(disp.a2_under_braking_risk_pct ?? 0)
+      ];
+      const a1Vals = [
+        Number(disp.a1_safety_violation_pct ?? 0),
+        Number(disp.a1_target_miss_pct ?? 0),
+        Number(disp.a1_under_braking_risk_pct ?? 0)
+      ];
+
+      // 막대 상단에 수치를 직접 그려주는 인라인 플러그인 (0.0%도 명확히 표시)
+      const barValuePlugin = {
+        id: 'barValuePlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save();
+          ctx.font = 'bold 11px Pretendard, sans-serif';
+          ctx.textAlign = 'center';
+          chart.data.datasets.forEach((dataset, dsIdx) => {
+            const meta = chart.getDatasetMeta(dsIdx);
+            meta.data.forEach((bar, idx) => {
+              const val = dataset.data[idx];
+              ctx.fillStyle = dsIdx === 1 ? '#00d4aa' : '#ff9f43';
+              const label = dsIdx === 1 && val === 0 ? '0.0% (안전)' : `${val}%`;
+              ctx.fillText(label, bar.x, bar.y - 6);
+            });
+          });
+          ctx.restore();
+        }
+      };
+
       charts.chartA2Safety = new Chart(document.getElementById('chartA2Safety'), {
         type: 'bar',
+        plugins: [barValuePlugin],
         data: {
           labels: ['안전 최소시격 위반율 (%)', '목표 혼잡도 미달성율 (%)', '과소제동(>1%p) 위험율 (%)'],
           datasets: [
-            { label: 'A2-b 순수 ML 배차/제동 근사', data: [disp.a2_safety_violation_pct, disp.a2_target_miss_pct, disp.a2_under_braking_risk_pct], backgroundColor: '#ff9f43', borderRadius: 5 },
-            { label: 'A1 물리 제약 최적화기 (v2.0)', data: [disp.a1_safety_violation_pct, disp.a1_target_miss_pct, disp.a1_under_braking_risk_pct], backgroundColor: '#00d4aa', borderRadius: 5 }
+            {
+              label: 'A2-b 순수 ML 배차/제동 근사',
+              data: a2Vals,
+              backgroundColor: '#ff9f43',
+              borderRadius: 5,
+              minBarLength: 6
+            },
+            {
+              label: 'A1 물리 제약 최적화기 (v2.0)',
+              data: a1Vals,
+              backgroundColor: '#00d4aa',
+              borderColor: '#00d4aa',
+              borderWidth: 1.5,
+              borderRadius: 5,
+              minBarLength: 6
+            }
           ]
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
+          responsive: true,
+          maintainAspectRatio: false,
           scales: {
-            y: { min: 0, max: 35, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8b8fa3', callback: v => v + '%' } },
-            x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 11 } } }
+            y: {
+              min: 0,
+              max: 35,
+              grid: { color: 'rgba(255,255,255,0.06)' },
+              ticks: { color: '#8b8fa3', callback: v => v + '%' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#cbd5e1', font: { size: 11 } }
+            }
           },
-          plugins: { legend: { labels: { color: '#e4e6ed' } } }
+          plugins: {
+            legend: { labels: { color: '#e4e6ed' } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%`
+              }
+            }
+          }
         }
       });
 
