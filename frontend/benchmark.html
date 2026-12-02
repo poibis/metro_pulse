@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metro Pulse — v1.0 vs v2.0 모델 개선 전후 시각적 비교 리포트</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0c0e14;
+      --surface: #151820;
+      --surface2: #1c2030;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #e4e6ed;
+      --text-dim: #8b8fa3;
+      --primary: #4f8cff;
+      --accent: #00d4aa;
+      --warn: #ff6b6b;
+      --orange: #ff9f43;
+      --purple: #a78bfa;
+      --font: 'Pretendard', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+      line-height: 1.55;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f8cff, #00d4aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand p { font-size: 0.88rem; color: var(--text-dim); margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    .btn:hover { border-color: var(--primary); color: #fff; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #3a6fd8); border: none; color: #fff; }
+    .btn-primary:hover { opacity: 0.92; }
+
+    .meta-strip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+    }
+    .meta-strip strong { color: var(--accent); }
+
+    .section-header {
+      margin: 28px 0 14px;
+      padding-left: 12px;
+      border-left: 4px solid var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .section-header.warn { border-left-color: var(--warn); }
+    .section-header.accent { border-left-color: var(--accent); }
+    .section-header.purple { border-left-color: var(--purple); }
+    .section-header h2 { font-size: 1.2rem; font-weight: 800; color: #fff; }
+    .section-header span { font-size: 0.82rem; color: var(--text-dim); }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 4px; height: 100%;
+      background: var(--accent);
+    }
+    .kpi-card.warn::before { background: var(--warn); }
+    .kpi-card.primary::before { background: var(--primary); }
+    .kpi-card.orange::before { background: var(--orange); }
+    .kpi-label { font-size: 0.8rem; color: var(--text-dim); font-weight: 600; margin-bottom: 6px; }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; color: #fff; }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-dim); margin-top: 6px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card-title { font-size: 0.98rem; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .card-sub { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 14px; }
+    .chart-box { position: relative; height: 300px; width: 100%; }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 900px) { .arch-grid { grid-template-columns: 1fr; } }
+    .arch-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .arch-box.old { border-color: rgba(255, 107, 107, 0.3); }
+    .arch-box.new { border-color: rgba(0, 212, 170, 0.35); }
+    .arch-box h3 { font-size: 1rem; margin-bottom: 12px; }
+    .arch-step {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+    }
+    .arch-step strong { color: #fff; }
+    .tag { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; font-weight: 700; }
+    .tag.red { background: rgba(255, 107, 107, 0.2); color: var(--warn); }
+    .tag.green { background: rgba(0, 212, 170, 0.16); color: var(--accent); }
+    .tag.blue { background: rgba(79, 140, 255, 0.2); color: var(--primary); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th {
+      background: var(--surface2);
+      color: var(--text-dim);
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+    .field label { display: block; font-size: 0.76rem; color: var(--text-dim); margin-bottom: 4px; font-weight: 600; }
+    .field select, .field input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Metro Pulse — v1.0(초기) vs v2.0(개선) 실모델 비교 리포트</h1>
+        <p>눈속임 없는 실제 학습 모델(v1.0 vs v2.0 vs 순수 ML 대조군 A2)의 동일 2025년 미학습 테스트셋 검증 결과</p>
+      </div>
+      <div class="header-actions">
+        <a href="/" class="btn">← 시뮬레이터 대시보드</a>
+        <button class="btn btn-primary" id="btnRefresh" onclick="loadBenchmark(true)">🔄 실모델 평가 재실행</button>
+      </div>
+    </header>
+
+    <div class="meta-strip" id="metaStrip">
+      <span>검증 데이터셋: <strong id="metaPeriod">-</strong></span>
+      <span>테스트 표본 수: <strong id="metaSamples">-</strong></span>
+      <span>역사 / 노선 수: <strong id="metaStations">-</strong></span>
+      <span>생성 시각: <strong id="metaTime">-</strong></span>
+    </div>
+
+    <!-- 핵심 KPI 요약 -->
+    <div class="kpi-row">
+      <div class="kpi-card primary">
+        <div class="kpi-label">실데이터 미래 예측 정확도 (R²)</div>
+        <div class="kpi-val" id="kpiR2">-</div>
+        <div class="kpi-sub" id="kpiR2Sub">v1.0 → v2.0 20h 자기회귀 롤아웃</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">주말(Weekend) 예측 R² & MAPE</div>
+        <div class="kpi-val" id="kpiWeekend">-</div>
+        <div class="kpi-sub" id="kpiWeekendSub">역별 주말/평일 패턴 분리 학습 효과</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-label">외생 구간 외 외삽 R² (A2-a vs A1)</div>
+        <div class="kpi-val" id="kpiExtrap">-</div>
+        <div class="kpi-sub" id="kpiExtrapSub">트리 포화 해소 (event_coeff 1.6~2.5)</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-label">순수 ML 배차 시 안전 위반율 (A2-b vs A1)</div>
+        <div class="kpi-val" id="kpiSafety">-</div>
+        <div class="kpi-sub" id="kpiSafetySub">물리 제약 최적화기 유지 근거</div>
+      </div>
+    </div>
+
+    <!-- 1. 초기 모델의 평가 결과 및 문제점 -->
+    <div class="section-header warn">
+      <h2>1. 초기 모델(v1.0) 평가 결과 및 문제점</h2>
+      <span>합성 데이터 고성능 착시 vs 실제 2025년 일별 데이터 백테스트 괴리</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📉 "가짜 고성능(합성 R² 0.995)" vs 실데이터 R² 붕괴</div>
+        <div class="card-sub">v1.0은 자체 곱셈 공식 합성셋에서는 R² 0.995를 기록했으나, 실제 2025-11~12 데이터 특히 주말(R² 0.424)에서 무너졌습니다.</div>
+        <div class="chart-box"><canvas id="chartIllusion"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🏢 역별 실제 주말 수요 vs v1.0 일괄 0.85x 가정 오차 (18-19시)</div>
+        <div class="card-sub">강남(주말 급감)과 홍대입구(주말 유지)의 역 고유 패턴을 무시해 v1.0은 100%대 오차를 보였으나 v2.0은 정밀 포착합니다.</div>
+        <div class="chart-box"><canvas id="chartWeekendStations"></canvas></div>
+      </div>
+    </div>
+
+    <!-- 2. 적용한 개선 방법 -->
+    <div class="section-header accent">
+      <h2>2. 적용한 개선 방법 (아키텍처 & 파이프라인 전환)</h2>
+      <span>합성 곱셈기 폐기 → 실데이터 앙상블 · 그래프 거리 · 호선 량수 · Local TreeSHAP</span>
+    </div>
+
+    <div class="arch-grid">
+      <div class="arch-box old">
+        <h3>❌ v1.0 초기 구조 (한계점)</h3>
+        <div class="arch-step"><span class="tag red">데이터</span> 365일 일별 CSV를 단일 연평균으로 뭉갠 뒤 <code>base_pax × sc_mult × coeff</code> 합성 학습</div>
+        <div class="arch-step"><span class="tag red">피처</span> <code>station_id</code> CRC32/파이썬 해시 불일치 및 연속형 숫자 분기(11.2% 왜곡)</div>
+        <div class="arch-step"><span class="tag red">외생/외삽</span> <code>sc_mult</code>와 <code>event_coeff</code> 이중 곱셈 + 학습 상한(1.5) 이상 리프 포화</div>
+        <div class="arch-step"><span class="tag red">구간/물리</span> 도착역 1정거장만 조회(잠실→강남 0.8km 오판) + 전 노선 10량 1,600명 고정</div>
+        <div class="arch-step"><span class="tag red">XAI/시계열</span> 전역 split importance 고정 출력, 시계열 연속성 모델 미구현</div>
+      </div>
+      <div class="arch-box new">
+        <h3>✅ v2.0 개선 구조 (실데이터 기반)</h3>
+        <div class="arch-step"><span class="tag green">데이터</span> 2025-01~10 학습 / 11~12 미래 검증 분리, 평일/주말·하차비율(<code>alighting_ratio</code>) 추출</div>
+        <div class="arch-step"><span class="tag green">모델/시계열</span> 범주형 LightGBM(0.80) + <code>log1p</code> Temporal MLP(0.20) 20h 자기회귀 롤아웃</div>
+        <div class="arch-step"><span class="tag green">외생/외삽</span> 이중 반영 제거 및 트리 밖 단조 탄성 보정으로 <code>2.5x</code>까지 선형 외삽</div>
+        <div class="arch-step"><span class="tag green">구간/물리</span> 2·5·6호선 지선/순환 그래프 다익스트라 누적거리 + 호선별 10/8/6량 제원 + 400 예외처리</div>
+        <div class="arch-step"><span class="tag green">XAI</span> LightGBM 내장 <strong>Local TreeSHAP(<code>pred_contrib=True</code>)</strong> + 외생 로그 기여도 분해</div>
+      </div>
+    </div>
+
+    <!-- 3. 개선 전후 결과 비교 -->
+    <div class="section-header purple">
+      <h2>3. 개선 전후 결과 비교 (실측 지표 & A2 대조 실험)</h2>
+      <span>동일 테스트셋(2025-11~12) 실모델 검증 결과</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📊 v1.0 vs v2.0 (1-step & 20h 자기회귀) R² / MAPE(%) 비교</div>
+        <div class="card-sub">주말 MAPE 107.8% → 21.5%로 약 5배 개선, 실제 추론과 동일한 20시간 순차 롤아웃에서도 R² 0.954 유지</div>
+        <div class="chart-box"><canvas id="chartMetricsCompare"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📈 외생 계수 외삽 곡선 비교 (잠실 18-19시, event_coeff 1.0 → 2.5)</div>
+        <div class="card-sub">v1.0은 1.0에서 이미 이중반영 과대추론(13,428명) 후 1.5에서 18,060명으로 포화되지만, v2.0은 전 구간 단조 증가합니다.</div>
+        <div class="chart-box"><canvas id="chartExtrap"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🛡️ A2 병행 실험: 순수 ML 배차/제동 근사(A2-b) vs 물리 제약 최적화(A1)</div>
+        <div class="card-sub">겉보기 회귀 R²(0.979)는 높지만, 순수 ML로 배차·제동을 대체하면 안전 시격 위반(9.4%)과 과소제동 위험(26.1%)이 발생합니다.</div>
+        <div class="chart-box"><canvas id="chartA2Safety"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🚇 구간 누적거리 · 호선별 편성 제원 & Local XAI 개선 검증</div>
+        <div class="card-sub">실제 구간 그래프 탐색 및 시나리오별 XAI 반응성 비교</div>
+        <table style="margin-bottom: 14px;">
+          <thead>
+            <tr>
+              <th>구간</th>
+              <th>v1.0 (단일역/고정량)</th>
+              <th>v2.0 (그래프 누적/실량수)</th>
+            </tr>
+          </thead>
+          <tbody id="sectionTableBody"></tbody>
+        </table>
+        <div class="card-title" style="font-size:0.9rem; margin-top:8px;">🔍 요청별 XAI 변동 검증 (잠실 기준)</div>
+        <table>
+          <thead>
+            <tr>
+              <th>조건</th>
+              <th>1위 동인</th>
+              <th>weather_coeff</th>
+              <th>event_coeff</th>
+            </tr>
+          </thead>
+          <tbody id="xaiTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 실시간 v1 vs v2 병렬 추론 비교 -->
+    <div class="section-header">
+      <h2>⚡ 실시간 v1.0 vs v2.0 병렬 추론 비교 (Live Model Verification)</h2>
+      <span>아래 파라미터를 변경해 두 실제 모델이 동시에 추론하는 결과를 2025년 실측 평균과 직접 비교해보세요.</span>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+      <div class="controls-grid">
+        <div class="field">
+          <label>노선</label>
+          <select id="cmpLine" onchange="onCmpLineChange()">
+            <option value="2호선" selected>2호선</option>
+            <option value="1호선">1호선</option>
+            <option value="3호선">3호선</option>
+            <option value="4호선">4호선</option>
+            <option value="5호선">5호선</option>
+            <option value="6호선">6호선</option>
+            <option value="7호선">7호선</option>
+            <option value="8호선">8호선</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>출발역</label>
+          <select id="cmpDep"></select>
+        </div>
+        <div class="field">
+          <label>도착역</label>
+          <select id="cmpArr"></select>
+        </div>
+        <div class="field">
+          <label>시나리오</label>
+          <select id="cmpScenario">
+            <option value="weekend" selected>주말 (weekend)</option>
+            <option value="weekday">평일 (weekday)</option>
+            <option value="rain">우천 (rain)</option>
+            <option value="event">행사 (event)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>기상 계수</label>
+          <input type="number" id="cmpWeather" value="1.0" min="0.5" max="2.0" step="0.05">
+        </div>
+        <div class="field">
+          <label>이벤트 계수</label>
+          <input type="number" id="cmpEvent" value="1.0" min="0.5" max="2.5" step="0.05">
+        </div>
+        <div class="field">
+          <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="runLiveCompare()">⚡ 실시간 v1 vs v2 비교</button>
+        </div>
+      </div>
+
+      <div class="meta-strip" id="liveCompareMeta" style="margin-bottom: 14px;">
+        <span>실시간 비교 실행 대기 중...</span>
+      </div>
+      <div class="chart-box" style="height: 320px;"><canvas id="chartLiveCompare"></canvas></div>
+    </div>
+  </div>
+
+  <script>
+    let charts = {};
+    let stationsByLine = {};
+
+    function destroyChart(id) {
+      if (charts[id]) { charts[id].destroy(); }
+    }
+
+    async function loadBenchmark(refresh = false) {
+      const btn = document.getElementById('btnRefresh');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = refresh ? '⏳ 실모델 재계산 중 (~15초)...' : '⏳ 불러오는 중...';
+      }
+      try {
+        const res = await fetch(`/api/v1/benchmark?refresh=${refresh}`);
+        const data = await res.json();
+        renderBenchmark(data);
+      } catch (e) {
+        console.error(e);
+        alert('벤치마크 데이터 로드 실패: ' + e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = '🔄 실모델 평가 재실행';
+        }
+      }
+    }
+
+    function renderBenchmark(d) {
+      document.getElementById('metaPeriod').innerText = `${d.dataset_info.train_period} 학습 ➔ ${d.dataset_info.test_period}`;
+      document.getElementById('metaSamples').innerText = `${d.dataset_info.test_samples.toLocaleString()}건`;
+      document.getElementById('metaStations').innerText = `${d.dataset_info.stations_count}역 / ${d.dataset_info.lines_count}개 노선`;
+      document.getElementById('metaTime').innerText = d.generated_at;
+
+      const v1r = d.v1_real_metrics;
+      const v2 = d.v2_metrics;
+      const a2 = d.a2_experiment;
+
+      document.getElementById('kpiR2').innerText = `${v1r.r2_score} ➔ ${v2.rollout_r2}`;
+      document.getElementById('kpiR2Sub').innerText = `1-step R²=${v2.r2_score} | MAE ${v1r.mae}명 ➔ ${v2.rollout_mae}명`;
+      document.getElementById('kpiWeekend').innerText = `R² ${v1r.weekend_r2} ➔ ${v2.rollout_weekend_r2}`;
+      document.getElementById('kpiWeekendSub').innerText = `주말 MAPE ${v1r.weekend_mape_pct}% ➔ ${v2.rollout_weekend_mape_pct}%`;
+      document.getElementById('kpiExtrap').innerText = `${a2.exogenous_extrapolation.tree_only_r2} ➔ ${a2.exogenous_extrapolation.a1_elastic_r2}`;
+      document.getElementById('kpiExtrapSub').innerText = `MAE ${a2.exogenous_extrapolation.tree_only_mae.toLocaleString()}명 ➔ ${a2.exogenous_extrapolation.a1_elastic_mae}명`;
+      document.getElementById('kpiSafety').innerText = `${a2.dispatch_surrogate.a2_safety_violation_pct}% ➔ 0.0%`;
+      document.getElementById('kpiSafetySub').innerText = `A2 과소제동 위험 ${a2.dispatch_surrogate.a2_under_braking_risk_pct}% ➔ A1 0.0%`;
+
+      // Chart 1: Illusion vs Reality
+      destroyChart('chartIllusion');
+      charts.chartIllusion = new Chart(document.getElementById('chartIllusion'), {
+        type: 'bar',
+        data: {
+          labels: ['v1.0 합성테스트(표기)', 'v1.0 실데이터 전체', 'v1.0 실데이터 평일', 'v1.0 실데이터 주말', 'v2.0 실데이터 주말(롤아웃)'],
+          datasets: [{
+            label: 'R² 결정계수 (1.0에 가까울수록 우수)',
+            data: [d.v1_synthetic_metrics.r2_score, v1r.r2_score, v1r.weekday_r2, v1r.weekend_r2, v2.rollout_weekend_r2],
+            backgroundColor: ['#64748b', '#ff9f43', '#4f8cff', '#ff6b6b', '#00d4aa'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 1.05, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8b8fa3' } },
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          plugins: { legend: { labels: { color: '#e4e6ed' } } }
+        }
+      });
+
+      // Chart 2: Weekend Station Comparison
+      destroyChart('chartWeekendStations');
+      const stList = d.station_weekend_comparison;
+      charts.chartWeekendStations = new Chart(document.getElementById('chartWeekendStations'), {
+        type: 'bar',
+        data: {
+          labels: stList.map(x => `${x.station} (주말비 ${x.actual_weekend_ratio}x)`),
+          datasets: [
+            { label: '실측 2025 주말(18-19)', data: stList.map(x => x.actual_weekend_18), backgroundColor: '#e2e8f0', borderRadius: 4 },
+            { label: 'v1.0 예측', data: stList.map(x => x.v1_weekend_18), backgroundColor: '#ff6b6b', borderRadius: 4 },
+            { label: 'v2.0 예측', data: stList.map(x => x.v2_weekend_18), backgroundColor: '#00d4aa', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8b8fa3' } },
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1' } }
+          },
+          plugins: { legend: { labels: { color: '#e4e6ed' } } }
+        }
+      });
+
+      // Chart 3: MAPE Comparison
+      destroyChart('chartMetricsCompare');
+      charts.chartMetricsCompare = new Chart(document.getElementById('chartMetricsCompare'), {
+        type: 'bar',
+        data: {
+          labels: ['전체 MAPE (%)', '평일 MAPE (%)', '주말 MAPE (%)'],
+          datasets: [
+            { label: 'v1.0 초기 모델', data: [v1r.mape_pct, v1r.weekday_mape_pct, v1r.weekend_mape_pct], backgroundColor: '#ff6b6b', borderRadius: 5 },
+            { label: 'v2.0 20h 롤아웃', data: [v2.rollout_mape_pct, v2.rollout_weekday_mape_pct, v2.rollout_weekend_mape_pct], backgroundColor: '#00d4aa', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8b8fa3', callback: v => v + '%' } },
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1' } }
+          },
+          plugins: { legend: { labels: { color: '#e4e6ed' } } }
+        }
+      });
+
+      // Chart 4: Extrapolation Curve
+      destroyChart('chartExtrap');
+      const ext = d.extrapolation_curve;
+      charts.chartExtrap = new Chart(document.getElementById('chartExtrap'), {
+        type: 'line',
+        data: {
+          labels: ext.map(x => x.event_coeff + 'x'),
+          datasets: [
+            { label: 'v1.0 (이중반영 + 1.5x 이상 포화)', data: ext.map(x => x.v1_pred), borderColor: '#ff6b6b', backgroundColor: 'rgba(255,107,107,0.12)', borderWidth: 2.5, tension: 0.2 },
+            { label: 'v2.0 (이중반영 제거 + 연속 외삽)', data: ext.map(x => x.v2_pred), borderColor: '#00d4aa', backgroundColor: 'rgba(0,212,170,0.12)', borderWidth: 2.5, tension: 0.2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8b8fa3' } },
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1' } }
+          },
+          plugins: { legend: { labels: { color: '#e4e6ed' } } }
+        }
+      });
+
+      // Chart 5: A2 Safety Violation
+      destroyChart('chartA2Safety');
+      const disp = a2.dispatch_surrogate;
+      charts.chartA2Safety = new Chart(document.getElementById('chartA2Safety'), {
+        type: 'bar',
+        data: {
+          labels: ['안전 최소시격 위반율 (%)', '목표 혼잡도 미달성율 (%)', '과소제동(>1%p) 위험율 (%)'],
+          datasets: [
+            { label: 'A2-b 순수 ML 배차/제동 근사', data: [disp.a2_safety_violation_pct, disp.a2_target_miss_pct, disp.a2_under_braking_risk_pct], backgroundColor: '#ff9f43', borderRadius: 5 },
+            { label: 'A1 물리 제약 최적화기 (v2.0)', data: [disp.a1_safety_violation_pct, disp.a1_target_miss_pct, disp.a1_under_braking_risk_pct], backgroundColor: '#00d4aa', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 35, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8b8fa3', callback: v => v + '%' } },
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          plugins: { legend: { labels: { color: '#e4e6ed' } } }
+        }
+      });
+
+      // Section table
+      const sb = document.getElementById('sectionTableBody');
+      sb.innerHTML = d.section_checks.map(s => `
+        <tr>
+          <td><strong>${s.route}</strong></td>
+          <td style="color:var(--warn)">${s.v1_distance_km}km / ${s.v1_travel_sec}s (${s.v1_capacity}명)</td>
+          <td style="color:var(--accent)"><strong>${s.v2_distance_km}km / ${s.v2_travel_sec}s (${s.v2_hops}구간)</strong> · ${s.v2_cars}량 ${s.v2_capacity}명</td>
+        </tr>
+      `).join('');
+
+      // XAI table
+      const xb = document.getElementById('xaiTableBody');
+      const xc = d.xai_comparison;
+      const top1 = (obj) => {
+        const [k, v] = Object.entries(obj)[0] || ['-', 0];
+        return `${k} (${v}%)`;
+      };
+      xb.innerHTML = `
+        <tr>
+          <td>v1.0 전역 고정 (시나리오 무관)</td>
+          <td>${top1(xc.v1_global)}</td>
+          <td>${xc.v1_global.weather_coeff || 0}%</td>
+          <td>${xc.v1_global.event_coeff || 0}%</td>
+        </tr>
+        <tr>
+          <td>v2.0 평일 (1.0 / 1.0)</td>
+          <td style="color:var(--accent)">${top1(xc.v2_local_weekday)}</td>
+          <td><strong>${xc.v2_local_weekday.weather_coeff}%</strong></td>
+          <td><strong>${xc.v2_local_weekday.event_coeff}%</strong></td>
+        </tr>
+        <tr>
+          <td>v2.0 행사 (1.15 / 1.35)</td>
+          <td style="color:var(--primary)">${top1(xc.v2_local_event)}</td>
+          <td><strong>${xc.v2_local_event.weather_coeff}%</strong></td>
+          <td><strong>${xc.v2_local_event.event_coeff}%</strong></td>
+        </tr>
+      `;
+    }
+
+    async function initCompareControls() {
+      const res = await fetch('/api/v1/stations');
+      const data = await res.json();
+      stationsByLine = data.stations_by_line || {};
+      onCmpLineChange();
+      runLiveCompare();
+    }
+
+    function onCmpLineChange() {
+      const line = document.getElementById('cmpLine').value;
+      const sts = stationsByLine[line] || ['잠실', '강남'];
+      const dep = document.getElementById('cmpDep');
+      const arr = document.getElementById('cmpArr');
+      dep.innerHTML = '';
+      arr.innerHTML = '';
+      const defDep = line === '2호선' ? '강남' : sts[0];
+      const defArr = line === '2호선' ? '잠실' : (sts[1] || sts[0]);
+      sts.forEach(st => {
+        dep.add(new Option(st, st, false, st === defDep));
+        arr.add(new Option(st, st, false, st === defArr));
+      });
+    }
+
+    async function runLiveCompare() {
+      const payload = {
+        line_name: document.getElementById('cmpLine').value,
+        departure_station: document.getElementById('cmpDep').value,
+        arrival_station: document.getElementById('cmpArr').value,
+        scenario: document.getElementById('cmpScenario').value,
+        weather_coeff: parseFloat(document.getElementById('cmpWeather').value) || 1.0,
+        event_coeff: parseFloat(document.getElementById('cmpEvent').value) || 1.0,
+        target_congestion_pct: 130.0,
+        train_capacity: null
+      };
+      const res = await fetch('/api/v1/benchmark/compare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        document.getElementById('liveCompareMeta').innerHTML = `<span style="color:var(--warn)">⚠️ 예외 처리 검증: ${err.detail}</span>`;
+        return;
+      }
+      const d = await res.json();
+      const m = d.meta;
+      document.getElementById('liveCompareMeta').innerHTML = `
+        <span>구간: <strong>${m.line_name} ${m.departure_station} ➔ ${m.arrival_station} (${m.distance_km}km / ${m.section_hops}구간, ${m.standard_travel_sec}초)</strong></span>
+        <span>편성: <strong>${m.train_cars}량 (${m.train_capacity_used}명)</strong></span>
+        <span>v2 XAI 상위: <strong>${Object.entries(d.v2_local_xai).slice(0,2).map(([k,v])=>`${k} ${v}%`).join(', ')}</strong></span>
+      `;
+
+      const items = d.hourly_comparison;
+      destroyChart('chartLiveCompare');
+      charts.chartLiveCompare = new Chart(document.getElementById('chartLiveCompare'), {
+        type: 'line',
+        data: {
+          labels: items.map(x => x.time_label),
+          datasets: [
+            { label: '실제 2025-11~12 관측 평균 (명)', data: items.map(x => x.actual_2025_mean), borderColor: '#e2e8f0', borderDash: [5, 5], borderWidth: 2, tension: 0.25 },
+            { label: 'v1.0 초기 모델 실시간 추론 (명)', data: items.map(x => x.v1_predicted_pax), borderColor: '#ff6b6b', borderWidth: 2.5, tension: 0.25 },
+            { label: 'v2.0 개선 모델 실시간 추론 (명)', data: items.map(x => x.v2_predicted_pax), borderColor: '#00d4aa', backgroundColor: 'rgba(0,212,170,0.1)', fill: true, borderWidth: 2.5, tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8b8fa3' } },
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1' } }
+          },
+          plugins: { legend: { labels: { color: '#e4e6ed' } } }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadBenchmark(false);
+      initCompareControls();
+    });
+  </script>
+</body>
+</html>

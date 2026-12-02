@@ -76,6 +76,17 @@ async def serve_index():
     )
 
 
+@app.get("/benchmark", include_in_schema=False)
+async def serve_benchmark():
+    bench_file = FRONTEND_DIR / "benchmark.html"
+    if bench_file.exists():
+        return FileResponse(str(bench_file))
+    return JSONResponse(
+        status_code=404,
+        content={"detail": f"benchmark.html not found at {bench_file}"},
+    )
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("metro_pulse.main:app", host="127.0.0.1", port=8000, reload=True)

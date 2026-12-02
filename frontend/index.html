@@ -441,9 +441,12 @@
         <h1>Metro Pulse AI 관제·승무 통합 시뮬레이터</h1>
         <p>서울교통공사 실데이터(2025) 기반 LightGBM 머신러닝 & 동적 배차 Self-Correction</p>
       </div>
-      <div class="badge">
-        <span class="dot"></span>
-        <span>LightGBM Core Online (Python 3.14)</span>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <a href="/benchmark" style="display:inline-flex; align-items:center; gap:6px; background:rgba(79,140,255,0.14); color:#4f8cff; padding:6px 12px; border-radius:20px; font-size:0.82rem; font-weight:700; border:1px solid rgba(79,140,255,0.35); text-decoration:none;">📊 v1 vs v2 모델 비교 리포트</a>
+        <div class="badge">
+          <span class="dot"></span>
+          <span>LightGBM + MLP v2.0 Online</span>
+        </div>
       </div>
     </header>
 
@@ -505,7 +508,7 @@
     <div class="telemetry-bar" id="telemetryBar">
       <div class="telemetry-item">
         <span>⚙️ 엔진:</span>
-        <strong id="telModel">Pure LightGBM + 철도 물리 제약 엔진</strong>
+        <strong id="telModel">Real-Data LightGBM + Temporal MLP + TreeSHAP</strong>
       </div>
       <div class="telemetry-item">
         <span>⏱️ 총 추론 소요시간:</span>
@@ -535,12 +538,12 @@
         <div class="phase-badge">
           <div class="phase-name">2단계: 피처 매트릭스 변환</div>
           <div class="phase-time" id="profP2">0.00 ms</div>
-          <div class="phase-desc">7개 특성 × 20개 시간대 텐서 구성</div>
+          <div class="phase-desc">평일/주말·하차비율·시차 프로파일</div>
         </div>
         <div class="phase-badge highlight">
-          <div class="phase-name" style="color:var(--accent)">3단계: LightGBM 모델 추론</div>
+          <div class="phase-name" style="color:var(--accent)">3단계: 앙상블 추론 & TreeSHAP</div>
           <div class="phase-time" style="color:var(--accent)" id="profP3">0.00 ms</div>
-          <div class="phase-desc">트리 150개 비선형 수요 실시간 예측</div>
+          <div class="phase-desc">LGBM+MLP 자기회귀 예측 및 로컬 XAI</div>
         </div>
         <div class="phase-badge">
           <div class="phase-name">4단계: Self-Correction 최적화</div>
@@ -758,7 +761,7 @@
         weather_coeff: parseFloat(document.getElementById('inpWeatherCoeff').value) || 1.0,
         event_coeff: parseFloat(document.getElementById('inpEventCoeff').value) || 1.0,
         target_congestion_pct: parseFloat(document.getElementById('inpTargetCongestion').value) || 130.0,
-        train_capacity: 1600
+        train_capacity: null
       };
 
       const startTime = performance.now();
@@ -837,10 +840,19 @@
         }
 
         auditList.innerHTML = `
-          <li><strong>동적 배차 최적화 근거</strong>: 피크 시간대(${peak.time_label}) LightGBM 예측 수요(${peak.predicted_pax.toLocaleString()}명)에 누적 통과 계수(3.2x)를 적용한 차내 수요가 시간당 기본 수송용량을 초과하여 초기 혼잡도가 <strong>${peak.current_congestion_pct}%</strong>에 달했습니다. 이에 따라 시격을 <strong>${peak.current_interval_min}분 ➔ ${peak.optimal_interval_min}분</strong>으로 ${diffInv}분 단축하고 차량기지 가용 한도 내에서 <strong>+${peak.required_extra_trains}편성</strong>을 긴급 투입하여 혼잡도를 <strong>${peak.optimal_congestion_pct}%</strong>로 ${diffCg}%p 완화했습니다.</li>
+          <li><strong>동적 배차 최적화 근거</strong>: ${data.meta.line_name} (${data.meta.departure_station} ➔ ${data.meta.arrival_station || ''}, ${data.meta.distance_km}km / ${data.meta.section_hops || 1}구간, ${data.meta.train_cars || 10}량 정원 ${(data.meta.train_capacity_used || 1600).toLocaleString()}명) 피크 시간대(${peak.time_label}) AI 예측 수요(${peak.predicted_pax.toLocaleString()}명)와 역별 하차비율 기반 차내 하중이 반영되어 초기 혼잡도가 <strong>${peak.current_congestion_pct}%</strong>에 달했습니다. 이에 따라 시격을 <strong>${peak.current_interval_min}분 ➔ ${peak.optimal_interval_min}분</strong>으로 ${diffInv}분 단축하고 차량기지 가용 한도 내에서 <strong>+${peak.required_extra_trains}편성</strong>을 투입해 혼잡도를 <strong>${peak.optimal_congestion_pct}%</strong>로 ${diffCg}%p 완화했습니다.</li>
           ${bottleneckLi}
-          <li><strong>승무 안전 제동 근거</strong>: 열차 1편성당 기준 정원(1,600명) 대비 초과 승객에 성인 평균 체중 65kg을 적용하여 <strong>+${peak.extra_load_ton}톤</strong>의 관성 질량이 추가되었습니다. 이에 따라 제동거리가 <strong>+${peak.braking_distance_increase_pct}%</strong> 증가하므로, 전방 충돌 및 오버런 방지를 위해 감속 신호 기준점 대비 <strong>약 ${Math.round(peak.braking_distance_increase_pct * 3.5)}m 조기 제동</strong>을 발령했습니다.</li>
-          <li><strong>XAI 인과관계 설명</strong>: LightGBM 트리 분기 중요도 분석 결과, 이번 수요 증가의 주요 원인은 <strong>기본 역사 승차 규모 (${data.xai_feature_importance_pct.base_pax || 37.7}%)</strong>와 <strong>기상 악천후 (${data.xai_feature_importance_pct.weather_coeff || 16.6}%)</strong>, <strong>이벤트 가중치 (${data.xai_feature_importance_pct.event_coeff || 11.7}%)</strong>의 복합 작용으로 판별되었습니다.</li>
+          <li><strong>승무 안전 제동 근거</strong>: 열차 1편성당 기준 정원(${(data.meta.train_capacity_used || 1600).toLocaleString()}명) 대비 초과 승객에 성인 평균 체중 65kg을 적용하여 <strong>+${peak.extra_load_ton}톤</strong>의 관성 질량이 추가되었습니다. 이에 따라 제동거리가 <strong>+${peak.braking_distance_increase_pct}%</strong> 증가하므로, 전방 충돌 및 오버런 방지를 위해 감속 신호 기준점 대비 <strong>약 ${Math.round(peak.braking_distance_increase_pct * 3.5)}m 조기 제동</strong>을 발령했습니다.</li>
+          <li><strong>요청별 Local XAI 인과관계 설명</strong>: TreeSHAP 및 외생 계수 분해 결과, 이번 시뮬레이션 수요 예측의 주요 동인은 ${
+            Object.entries(data.xai_feature_importance_pct || {})
+              .slice(0, 3)
+              .map(([k, v]) => {
+                const m = XAI_METADATA[k];
+                const lbl = m ? m.name.split(' (')[0] : k;
+                return `<strong>${lbl} (${v}%)</strong>`;
+              })
+              .join(', ')
+          }의 복합 작용으로 판별되었습니다.</li>
         `;
       }
 
@@ -858,7 +870,8 @@
       const kpiBasePax = document.getElementById('kpiBasePax');
       if (kpiBasePax && peak.baseline_pax > 0) {
         const diffPct = Math.round((peak.predicted_pax - peak.baseline_pax) / peak.baseline_pax * 100);
-        kpiBasePax.innerText = `기준 수요(${peak.baseline_pax.toLocaleString()}명) 대비 +${diffPct}% 증가`;
+        const sign = diffPct >= 0 ? `+${diffPct}%` : `${diffPct}%`;
+        kpiBasePax.innerText = `기준 수요(${peak.baseline_pax.toLocaleString()}명) 대비 ${sign}`;
       }
 
       const kpiCongestionVal = document.getElementById('kpiCongestionVal');
@@ -1035,40 +1048,40 @@
     }
 
     const XAI_METADATA = {
-      "base_pax": {
-        name: "기준 일평균 승하차 인원 (base_pax)",
-        summary: "2025년 서울교통공사 실제 역별·시간대별 승차 통계 데이터",
-        desc: "해당 역사 및 시간대의 기본 통행 수요 규모를 결정하며, LightGBM 모델에서 가장 높은 기여도(약 37~40%)를 갖는 핵심 변수입니다."
+      "station_profile": {
+        name: "역사 평일/주말·하차 프로파일 (station_profile)",
+        summary: "2025년 실데이터 기반 역별 평일·주말 수요 및 하차 비율 통계",
+        desc: "강남(주말 급감)·홍대입구(주말 유지) 등 역 고유 이용객 패턴과 시간대별 승하차 성격을 반영합니다."
+      },
+      "time_context": {
+        name: "시간대 주기 맥락 (time_context)",
+        summary: "06시 이전~24시 이후 20개 시간대 및 주기성(sin/cos) 인코딩",
+        desc: "출근 첨두(08-09시), 퇴근 첨두(18-19시), 심야 감쇠 등 일간 통행 리듬을 설명합니다."
+      },
+      "temporal_lag": {
+        name: "직전 시간대 시차 흐름 (temporal_lag)",
+        summary: "직전 1~2시간(t-1, t-2) 자기회귀 예측 승객 흐름",
+        desc: "피크 전후로 승객이 누적·완화되는 시계열 연속성을 모델링합니다."
+      },
+      "day_type": {
+        name: "요일·주말·계절성 (day_type)",
+        summary: "평일/주말 구분, 요일 및 월별 계절 변동 인자",
+        desc: "시나리오의 평일/주말 전환에 따른 거시적 수요 차이를 반영합니다."
+      },
+      "station_line": {
+        name: "역·노선 고유 효과 (station_line)",
+        summary: "범주형 역사 식별자(station_cat) 및 호선(line_code)",
+        desc: "환승 거점·노선 특성 등 개별 역사의 고유 편차를 보정합니다."
       },
       "weather_coeff": {
         name: "기상 가중 계수 (weather_coeff)",
-        summary: "비·눈·혹한 등 악천후 발생 시 지하철 전환 유입 배율 (1.0~1.3배)",
+        summary: "비·눈·혹한 등 악천후 발생 시 지하철 전환 유입 배율 (0.5~2.0배)",
         desc: "지상 도로 정체 및 보행 불편으로 인해 자가용/버스에서 지하철로 전환 유입되는 수요 변동을 모델링합니다."
       },
       "event_coeff": {
         name: "특수 이벤트 계수 (event_coeff)",
-        summary: "인근 대형 경기장·공연장·축제 등 대규모 행사 집중 배율 (1.0~1.6배)",
+        summary: "인근 대형 경기장·공연장·축제 등 대규모 행사 집중 배율 (0.5~2.5배)",
         desc: "잠실 종합운동장, 올림픽공원, 고척돔 등 특정 역사의 국지적 군중 밀집 및 승객 폭증 현상을 모델링합니다."
-      },
-      "scenario_code": {
-        name: "운영 환경 시나리오 (scenario_code)",
-        summary: "평일 일반(0), 주말 나들이(1), 기상 악화(2), 특수 행사(3) 구분 코드",
-        desc: "출퇴근 통근 집중 패턴과 주말 여가형 분산 패턴 등 거시적 통행 주기성 차이를 결정하는 시나리오 인자입니다."
-      },
-      "station_id": {
-        name: "역사 고유 식별자 (station_id)",
-        summary: "서울교통공사 1~8호선 276개 역사별 고유 인덱스 번호",
-        desc: "강남, 잠실, 홍대입구 등 대형 환승 거점역과 지선 소규모 역사의 공간적 유동인구 구조 편차를 반영합니다."
-      },
-      "time_idx": {
-        name: "시간대 인덱스 (time_idx)",
-        summary: "06시 이전부터 24시 이후까지 총 20개 일간 운영 시간대 (0~19)",
-        desc: "출근 첨두시(08-09시), 퇴근 첨두시(18-19시), 심야 등 24시간 동안의 일간 승객 주기성(Diurnal Pattern)을 학습합니다."
-      },
-      "line_code": {
-        name: "지하철 호선 코드 (line_code)",
-        summary: "1호선부터 8호선까지 노선별 고유 코드 (1~8)",
-        desc: "노선별 열차 편성 량수(2호선 10량, 5~7호선 8량 등)와 노선 고유의 수송 밀도 및 환승 특성을 반영합니다."
       }
     };
 

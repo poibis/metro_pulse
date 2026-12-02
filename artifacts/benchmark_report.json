@@ -1,0 +1,230 @@
+{
+  "generated_at": "2026-12-01 17:48:58",
+  "dataset_info": {
+    "total_csv_rows": 199424,
+    "train_period": "2025-01-01 ~ 2025-10-31",
+    "test_period": "2025-11-01 ~ 2025-12-31 (Unseen Future)",
+    "test_samples": 330398,
+    "stations_count": 273,
+    "lines_count": 8
+  },
+  "v1_synthetic_metrics": {
+    "r2_score": 0.9969,
+    "mae": 28.6
+  },
+  "v1_real_metrics": {
+    "r2_score": 0.8487,
+    "mae": 206.46,
+    "mape_pct": 41.0,
+    "weekday_r2": 0.9017,
+    "weekday_mae": 178.22,
+    "weekday_mape_pct": 20.92,
+    "weekend_r2": 0.5558,
+    "weekend_mae": 275.63,
+    "weekend_mape_pct": 90.18
+  },
+  "v2_metrics": {
+    "r2_score": 0.9815,
+    "mae": 68.25,
+    "mape_pct": 14.67,
+    "lgbm_only_r2": 0.9823,
+    "lgbm_only_mae": 65.68,
+    "mlp_only_r2": 0.9616,
+    "mlp_only_mae": 96.43,
+    "rollout_r2": 0.9544,
+    "rollout_mae": 97.49,
+    "rollout_mape_pct": 18.67,
+    "rollout_weekday_r2": 0.9577,
+    "rollout_weekday_mae": 99.58,
+    "rollout_weekday_mape_pct": 17.53,
+    "rollout_weekend_r2": 0.9333,
+    "rollout_weekend_mae": 92.38,
+    "rollout_weekend_mape_pct": 21.48
+  },
+  "station_weekend_comparison": [
+    {
+      "station": "강남",
+      "actual_weekday_18": 13443.9,
+      "actual_weekend_18": 4080.4,
+      "actual_weekend_ratio": 0.3,
+      "v1_weekday_18": 9497.0,
+      "v1_weekend_18": 8319.6,
+      "v2_weekday_18": 13718,
+      "v2_weekend_18": 4797,
+      "v1_weekend_err_pct": 103.9,
+      "v2_weekend_err_pct": 17.6
+    },
+    {
+      "station": "홍대입구",
+      "actual_weekday_18": 7347.9,
+      "actual_weekend_18": 7229.1,
+      "actual_weekend_ratio": 0.98,
+      "v1_weekday_18": 6707.4,
+      "v1_weekend_18": 5918.6,
+      "v2_weekday_18": 6819,
+      "v2_weekend_18": 7138,
+      "v1_weekend_err_pct": 18.1,
+      "v2_weekend_err_pct": 1.3
+    },
+    {
+      "station": "잠실",
+      "actual_weekday_18": 9144.5,
+      "actual_weekend_18": 6816.8,
+      "actual_weekend_ratio": 0.75,
+      "v1_weekday_18": 7905.5,
+      "v1_weekend_18": 6712.4,
+      "v2_weekday_18": 8591,
+      "v2_weekend_18": 6607,
+      "v1_weekend_err_pct": 1.5,
+      "v2_weekend_err_pct": 3.1
+    },
+    {
+      "station": "신도림",
+      "actual_weekday_18": 4402.0,
+      "actual_weekend_18": 2639.8,
+      "actual_weekend_ratio": 0.6,
+      "v1_weekday_18": 3944.5,
+      "v1_weekend_18": 3334.3,
+      "v2_weekday_18": 4428,
+      "v2_weekend_18": 3051,
+      "v1_weekend_err_pct": 26.3,
+      "v2_weekend_err_pct": 15.6
+    }
+  ],
+  "extrapolation_curve": [
+    {
+      "event_coeff": 1.0,
+      "v1_pred": 11852.3,
+      "v2_pred": 8591
+    },
+    {
+      "event_coeff": 1.1,
+      "v1_pred": 11852.3,
+      "v2_pred": 9450
+    },
+    {
+      "event_coeff": 1.2,
+      "v1_pred": 12404.8,
+      "v2_pred": 10309
+    },
+    {
+      "event_coeff": 1.35,
+      "v1_pred": 14726.4,
+      "v2_pred": 11597
+    },
+    {
+      "event_coeff": 1.5,
+      "v1_pred": 15854.8,
+      "v2_pred": 12886
+    },
+    {
+      "event_coeff": 1.65,
+      "v1_pred": 15854.8,
+      "v2_pred": 14175
+    },
+    {
+      "event_coeff": 1.8,
+      "v1_pred": 15854.8,
+      "v2_pred": 15463
+    },
+    {
+      "event_coeff": 2.0,
+      "v1_pred": 15854.8,
+      "v2_pred": 17181
+    },
+    {
+      "event_coeff": 2.25,
+      "v1_pred": 15854.8,
+      "v2_pred": 19329
+    },
+    {
+      "event_coeff": 2.5,
+      "v1_pred": 15854.8,
+      "v2_pred": 21477
+    }
+  ],
+  "section_checks": [
+    {
+      "route": "2호선 잠실→강남",
+      "v1_distance_km": 0.8,
+      "v2_distance_km": 6.7,
+      "v1_travel_sec": 60,
+      "v2_travel_sec": 510,
+      "v2_hops": 6,
+      "v1_capacity": 1600,
+      "v2_capacity": 1600,
+      "v2_cars": 10
+    },
+    {
+      "route": "5호선 광화문→여의도",
+      "v1_distance_km": 1.1,
+      "v2_distance_km": 7.4,
+      "v1_travel_sec": 90,
+      "v2_travel_sec": 580,
+      "v2_hops": 7,
+      "v1_capacity": 1600,
+      "v2_capacity": 1280,
+      "v2_cars": 8
+    },
+    {
+      "route": "8호선 잠실→모란",
+      "v1_distance_km": 1.4,
+      "v2_distance_km": 13.1,
+      "v1_travel_sec": 120,
+      "v2_travel_sec": 1100,
+      "v2_hops": 13,
+      "v1_capacity": 1600,
+      "v2_capacity": 960,
+      "v2_cars": 6
+    }
+  ],
+  "xai_comparison": {
+    "v1_global": {
+      "station_id": 13.3,
+      "line_code": 2.1,
+      "time_idx": 7.4,
+      "base_pax": 35.8,
+      "scenario_code": 13.7,
+      "weather_coeff": 17.2,
+      "event_coeff": 10.6
+    },
+    "v2_local_weekday": {
+      "station_profile": 60.0,
+      "temporal_lag": 29.6,
+      "time_context": 5.8,
+      "station_line": 3.6,
+      "day_type": 1.0,
+      "weather_coeff": 0.0,
+      "event_coeff": 0.0
+    },
+    "v2_local_event": {
+      "station_profile": 38.9,
+      "event_coeff": 24.0,
+      "temporal_lag": 19.2,
+      "weather_coeff": 11.2,
+      "time_context": 3.7,
+      "station_line": 2.3,
+      "day_type": 0.7
+    }
+  },
+  "a2_experiment": {
+    "exogenous_extrapolation": {
+      "tree_only_r2": 0.0438,
+      "tree_only_mae": 9571.6,
+      "a1_elastic_r2": 1.0,
+      "a1_elastic_mae": 0.07
+    },
+    "dispatch_surrogate": {
+      "headway_r2": 0.9794,
+      "headway_mae_min": 0.14,
+      "braking_r2": 0.9293,
+      "braking_mae_pctp": 2.25,
+      "a2_safety_violation_pct": 9.4,
+      "a2_target_miss_pct": 21.2,
+      "a2_under_braking_risk_pct": 26.1,
+      "a1_safety_violation_pct": 0.0,
+      "a1_target_miss_pct": 0.0,
+      "a1_under_braking_risk_pct": 0.0
+    }
+  }
+}
