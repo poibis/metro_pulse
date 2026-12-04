@@ -215,7 +215,7 @@
       </div>
       <div class="header-actions">
         <a href="/" class="btn">← 시뮬레이터 대시보드</a>
-        <button class="btn btn-primary" id="btnRefresh" onclick="loadBenchmark(true)">🔄 실모델 평가 재실행</button>
+<!--        <button class="btn btn-primary" id="btnRefresh" onclick="loadBenchmark(true)">🔄 실모델 평가 재실행</button>-->
       </div>
     </header>
 
@@ -414,11 +414,11 @@
     }
 
     async function loadBenchmark(refresh = false) {
-      const btn = document.getElementById('btnRefresh');
+      /*const btn = document.getElementById('btnRefresh');
       if (btn) {
         btn.disabled = true;
         btn.innerText = refresh ? '⏳ 실모델 재계산 중 (~15초)...' : '⏳ 불러오는 중...';
-      }
+      }*/
       try {
         const res = await fetch(`/api/v1/benchmark?refresh=${refresh}`);
         const data = await res.json();
@@ -427,10 +427,10 @@
         console.error(e);
         alert('벤치마크 데이터 로드 실패: ' + e.message);
       } finally {
-        if (btn) {
+        /*if (btn) {
           btn.disabled = false;
           btn.innerText = '🔄 실모델 평가 재실행';
-        }
+        }*/
       }
     }
 
