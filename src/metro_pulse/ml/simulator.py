@@ -295,8 +295,14 @@ class MetroSimulator:
             extra_load_ton = round((delta_pax * ADULT_AVG_WEIGHT_KG) / 1000.0, 1)
 
             braking_dist_inc_pct = round(min(MAX_BRAKING_INCREASE_PCT, extra_load_ton * 0.65), 1)
+            braking_dist_inc_m = round(300.0 * (braking_dist_inc_pct / 100.0), 1)
             rec_speed = round(max(45.0, base_max_speed - (braking_dist_inc_pct * 0.38)), 1)
-            coasting_ratio = round(min(70.0, 48.0 + (avg_hop_dist_km * 10.0)), 1)
+            headway_bonus = min(4.0, max(0.0, (optimal_interval - min_physical_headway) * 0.8))
+            load_penalty = min(6.0, extra_load_ton * 0.25)
+            coasting_ratio = round(
+                min(72.0, max(35.0, 48.0 + (avg_hop_dist_km * 10.0) + headway_bonus - load_penalty)),
+                1,
+            )
 
             early_brake_m = int(round(braking_dist_inc_pct * 3.5))
             if extra_load_ton > 2.0:
@@ -306,6 +312,13 @@ class MetroSimulator:
                 )
             else:
                 alert = "승객 하중 정상 범위. 표준 제동 프로파일 및 타력 주행 패턴 준수."
+
+            # 역간 평균 주행시간 기반 역행(가속)·타행(관성주행) 시간 배분 및 선행 시격 여유 산출
+            avg_hop_travel_sec = travel_sec / max(1, section_hops)
+            active_run_sec = max(25, int(round(avg_hop_travel_sec)) - int(round(dwell_time_sec * 0.35)))
+            coasting_sec = int(round(active_run_sec * (coasting_ratio / 100.0)))
+            motoring_sec = max(10, active_run_sec - coasting_sec)
+            headway_margin_min = round(optimal_interval - min_physical_headway, 1)
 
             hourly_items.append(
                 HourlySimulationItem(
@@ -328,6 +341,11 @@ class MetroSimulator:
                         coasting_start_ratio_pct=coasting_ratio,
                         dwell_time_limit_sec=dwell_time_sec,
                         braking_alert=alert,
+                        braking_distance_increase_m=braking_dist_inc_m,
+                        early_braking_offset_m=early_brake_m,
+                        motoring_sec=motoring_sec,
+                        coasting_sec=coasting_sec,
+                        headway_margin_min=headway_margin_min,
                     ),
                 )
             )

@@ -70,18 +70,45 @@
 
     /* Control Panel */
     .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      position: sticky;
+      top: 12px;
+      z-index: 900;
+      background: rgba(21, 24, 32, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(79, 140, 255, 0.35);
       border-radius: 12px;
-      padding: 20px;
+      padding: 16px 20px;
       margin-bottom: 16px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
-    .panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .panel.is-pinned {
+      border-color: rgba(0, 212, 170, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+    }
+    .panel-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pin-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(0, 212, 170, 0.12);
+      border: 1px solid rgba(0, 212, 170, 0.28);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
     .controls-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
       align-items: end;
     }
     .field label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; }
@@ -432,6 +459,65 @@
       white-space: pre-wrap;
       word-break: break-all;
     }
+
+    /* Table & Driver Guidance Block */
+    .table-card { overflow-x: auto; margin-bottom: 24px; }
+    table { width: 100%; min-width: 1480px; border-collapse: collapse; font-size: 0.83rem; text-align: left; }
+    th {
+      background: var(--surface2);
+      color: var(--text-dim);
+      font-weight: 600;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tr:hover td { background: var(--surface2); }
+    .highlight-row { background: rgba(79, 140, 255, 0.06); font-weight: 600; }
+
+    .th-group-dispatch {
+      background: rgba(79, 140, 255, 0.14);
+      color: #93c5fd;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid rgba(79, 140, 255, 0.3);
+    }
+    .th-group-guidance {
+      background: rgba(0, 212, 170, 0.16);
+      color: var(--accent);
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      border-left: 2px solid rgba(0, 212, 170, 0.55);
+      border-bottom: 1px solid rgba(0, 212, 170, 0.35);
+    }
+    .th-sub-guidance {
+      background: rgba(0, 212, 170, 0.08);
+      color: #a7f3d0;
+      font-size: 0.78rem;
+    }
+    .guidance-col-start {
+      border-left: 2px solid rgba(0, 212, 170, 0.45);
+    }
+    .td-guidance {
+      background: rgba(0, 212, 170, 0.035);
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-safe { background: rgba(0, 212, 170, 0.16); color: var(--accent); }
+    .badge-caution { background: rgba(255, 159, 67, 0.18); color: var(--orange); }
+    .badge-danger { background: rgba(255, 107, 107, 0.2); color: var(--warn); }
+
+
   </style>
 </head>
 <body>
@@ -451,8 +537,10 @@
     </header>
 
     <!-- 시뮬레이션 설정 패널 -->
-    <section class="panel">
-      <div class="panel-title">🕹️ 시뮬레이션 파라미터 제어</div>
+    <section class="panel" id="controlPanel">
+      <div class="panel-title">
+        <span>🕹️ 시뮬레이션 파라미터 제어</span>
+      </div>
       <div class="controls-grid">
         <div class="field">
           <label>지하철 호선</label>
@@ -634,28 +722,40 @@
 
     <!-- 20개 시간대 전수 시뮬레이션 표 -->
     <div class="card table-card">
-      <div class="card-title">📋 20개 시간대별 종합 시뮬레이션 결과 상세표 (철도 물리 제약 반영)</div>
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>📋 20개 시간대별 종합 시뮬레이션 결과 상세표 (관제 배차 × 신입 기관사 주행 가이던스 통합)</span>
+        <span style="font-size:0.78rem; color:var(--accent); font-weight:600;">👨‍✈️ 우측 녹색 블록: 역간거리·하중·시격 연동 승무 운전 지표</span>
+      </div>
       <table>
         <thead>
+          <tr>
+            <th colspan="10" class="th-group-dispatch">📡 관제센터 수요 예측 및 동적 배차 최적화</th>
+            <th colspan="8" class="th-group-guidance guidance-col-start">👨‍✈️ 신입 기관사 주행 가이던스 (승무 운전 지표 블록)</th>
+          </tr>
           <tr>
             <th>시간대</th>
             <th>기준 일평균</th>
             <th>AI 예측 승객</th>
             <th>초기 배차</th>
             <th>최적 배차</th>
-            <th>승강장 정차시간</th>
             <th>물리 최소시격</th>
             <th>증편(기지한계)</th>
             <th>초기 혼잡도</th>
             <th>최종 혼잡도</th>
             <th>목표 달성 여부</th>
-            <th>추가 승객 하중</th>
-            <th>제동거리 증가</th>
-            <th>권장 최고속도</th>
+            <!-- 승무 주행 가이던스 8개 컬럼 -->
+            <th class="th-sub-guidance guidance-col-start">추가 승객 하중</th>
+            <th class="th-sub-guidance">제동거리 증가</th>
+            <th class="th-sub-guidance">조기 제동 보정</th>
+            <th class="th-sub-guidance">권장 최고속도</th>
+            <th class="th-sub-guidance">타력 주행</th>
+            <th class="th-sub-guidance">역행·타행 배분</th>
+            <th class="th-sub-guidance">정차 허용시간</th>
+            <th class="th-sub-guidance">선행 시격 여유</th>
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr><td colspan="14" style="text-align:center; padding: 24px; color: var(--text-dim);">데이터를 불러오는 중입니다...</td></tr>
+          <tr><td colspan="18" style="text-align:center; padding: 24px; color: var(--text-dim);">데이터를 불러오는 중입니다...</td></tr>
         </tbody>
       </table>
     </div>
@@ -936,38 +1036,102 @@
       // 차트 3: 수요 및 배차
       renderDemandChart(items);
 
-      // 테이블 렌더링
+      // 테이블 렌더링 (관제 배차 10열 + 승무 주행 가이던스 8열 통합)
+      /**
+       * @typedef {Object} DriverGuidanceItem
+       * @property {number} recommended_max_speed_kmh
+       * @property {number} coasting_start_ratio_pct
+       * @property {number} dwell_time_limit_sec
+       * @property {string} braking_alert
+       * @property {number} [braking_distance_increase_m]
+       * @property {number} [early_braking_offset_m]
+       * @property {number} [motoring_sec]
+       * @property {number} [coasting_sec]
+       * @property {number} [headway_margin_min]
+       */
+
+      /**
+       * @typedef {Object} HourlySimItem
+       * @property {string} time_label
+       * @property {number} baseline_pax
+       * @property {number} predicted_pax
+       * @property {number} current_interval_min
+       * @property {number} optimal_interval_min
+       * @property {number} min_physical_headway_min
+       * @property {number} dwell_time_sec
+       * @property {number} required_extra_trains
+       * @property {number} current_congestion_pct
+       * @property {number} optimal_congestion_pct
+       * @property {boolean} target_achieved
+       * @property {number} extra_load_ton
+       * @property {number} braking_distance_increase_pct
+       * @property {DriverGuidanceItem} driver_guidance
+       */
+
+      // 테이블 렌더링 (관제 배차 10열 + 승무 주행 가이던스 8열 통합)
       const tbody = document.getElementById('tableBody');
       if (tbody) {
-        tbody.innerHTML = '';
-        items.forEach(it => {
-          const tr = document.createElement('tr');
-          if (it.time_label === '18-19' || it.time_label === '08-09') {
-            tr.className = 'highlight-row';
-          }
+        const meta = data.meta || {};
+        const avgHopSec = Number(meta.standard_travel_sec ?? 90) / Math.max(1, Number(meta.section_hops ?? 1));
+
+        tbody.innerHTML = items.map((/** @type {HourlySimItem} */ it) => {
+          const g = it.driver_guidance || {};
+          const isPeak = it.time_label === '18-19' || it.time_label === '08-09';
           const hasOptimized = it.optimal_interval_min < it.current_interval_min;
-          const statusTag = it.target_achieved 
+
+          const statusTag = it.target_achieved
             ? `<span class="tag green" style="font-size:0.7rem">달성</span>`
             : `<span class="tag orange" style="font-size:0.7rem">한계 도달</span>`;
 
-          tr.innerHTML = `
-            <td><strong>${it.time_label}</strong></td>
-            <td>${it.baseline_pax.toLocaleString()}명</td>
-            <td><strong style="color:var(--primary)">${it.predicted_pax.toLocaleString()}명</strong></td>
-            <td>${it.current_interval_min}분</td>
-            <td><strong style="color:${hasOptimized ? 'var(--accent)' : 'var(--text)'}">${it.optimal_interval_min}분</strong></td>
-            <td>${it.dwell_time_sec}초</td>
-            <td>${it.min_physical_headway_min}분</td>
-            <td><strong style="color:${it.required_extra_trains > 0 ? 'var(--orange)' : 'var(--text-dim)'}">+${it.required_extra_trains}편</strong></td>
-            <td style="color:${it.current_congestion_pct > targetCg ? 'var(--warn)' : 'var(--text)'}">${it.current_congestion_pct}%</td>
-            <td><strong style="color:${hasOptimized ? 'var(--accent)' : 'var(--text)'}">${it.optimal_congestion_pct}%</strong></td>
-            <td>${statusTag}</td>
-            <td>+${it.extra_load_ton}t</td>
-            <td>+${it.braking_distance_increase_pct}%</td>
-            <td>${it.driver_guidance.recommended_max_speed_kmh} km/h</td>
+          // 승무 주행 가이던스 8개 지표 (백엔드 driver_guidance 우선 사용 + 미반환 시 자동 산출 폴백)
+          const addLoad = Number(it.extra_load_ton ?? 0);
+          const brakeIncPct = Number(it.braking_distance_increase_pct ?? 0);
+          const brakeIncM = Number(g.braking_distance_increase_m ?? (300.0 * (brakeIncPct / 100.0)).toFixed(1));
+
+          const earlyBrakeM = Number(g.early_braking_offset_m ?? Math.round(brakeIncPct * 3.5));
+          const earlyBrakeLabel = earlyBrakeM > 0 ? `표지 -${earlyBrakeM}m` : '표준 표지';
+
+          const maxSpeed = Number(g.recommended_max_speed_kmh ?? 65);
+          const coastingPct = Number(g.coasting_start_ratio_pct ?? 48);
+          const dwellSec = Number(g.dwell_time_limit_sec ?? it.dwell_time_sec ?? 35);
+
+          const activeRunSec = Math.max(25, Math.round(avgHopSec) - Math.round(dwellSec * 0.35));
+          const coastingSec = Number(g.coasting_sec ?? Math.round(activeRunSec * (coastingPct / 100)));
+          const motoringSec = Number(g.motoring_sec ?? Math.max(10, activeRunSec - coastingSec));
+
+          const headwayMargin = Number((g.headway_margin_min ?? (it.optimal_interval_min - it.min_physical_headway_min)).toFixed(1));
+          let marginBadge = `<span class="badge-pill badge-safe">+${headwayMargin.toFixed(1)}분 여유</span>`;
+          if (headwayMargin <= 0.2) {
+            marginBadge = `<span class="badge-pill badge-danger">+${headwayMargin.toFixed(1)}분 뭉침주의</span>`;
+          } else if (headwayMargin <= 0.6) {
+            marginBadge = `<span class="badge-pill badge-caution">+${headwayMargin.toFixed(1)}분 주의</span>`;
+          }
+
+          return `
+            <tr class="${isPeak ? 'highlight-row' : ''}">
+              <td><strong>${it.time_label}</strong></td>
+              <td>${it.baseline_pax.toLocaleString()}명</td>
+              <td><strong style="color:var(--primary)">${it.predicted_pax.toLocaleString()}명</strong></td>
+              <td>${it.current_interval_min}분</td>
+              <td><strong style="color:${hasOptimized ? 'var(--accent)' : 'var(--text)'}">${it.optimal_interval_min}분</strong></td>
+              <td>${it.min_physical_headway_min}분</td>
+              <td><strong style="color:${it.required_extra_trains > 0 ? 'var(--orange)' : 'var(--text-dim)'}">+${it.required_extra_trains}편</strong></td>
+              <td style="color:${it.current_congestion_pct > targetCg ? 'var(--warn)' : 'var(--text)'}">${it.current_congestion_pct}%</td>
+              <td><strong style="color:${hasOptimized ? 'var(--accent)' : 'var(--text)'}">${it.optimal_congestion_pct}%</strong></td>
+              <td>${statusTag}</td>
+
+              <!-- 👨‍✈️ 신입 기관사 주행 가이던스 블록 (8개 컬럼) -->
+              <td class="td-guidance guidance-col-start"><strong>+${addLoad.toFixed(1)}t</strong></td>
+              <td class="td-guidance" style="color:${brakeIncM >= 25 ? 'var(--orange)' : 'var(--text)'};">+${brakeIncM.toFixed(1)}m (${brakeIncPct}%)</td>
+              <td class="td-guidance" style="color:${earlyBrakeM >= 30 ? 'var(--warn)' : 'var(--accent)'}; font-weight:700;">${earlyBrakeLabel}</td>
+              <td class="td-guidance"><strong>${maxSpeed} km/h</strong></td>
+              <td class="td-guidance" style="color:var(--accent); font-weight:700;">${coastingPct}%</td>
+              <td class="td-guidance" style="font-size:0.8rem;">역행 ${motoringSec}s · 타행 ${coastingSec}s</td>
+              <td class="td-guidance"><strong>${dwellSec}초</strong></td>
+              <td class="td-guidance">${marginBadge}</td>
+            </tr>
           `;
-          tbody.appendChild(tr);
-        });
+        }).join('');
       }
     }
 
@@ -1275,6 +1439,19 @@
     }
 
     window.addEventListener('DOMContentLoaded', initStations);
+
+    // 스크롤 시 제어 패널 상단 고정(Sticky) 시각 강조
+    window.addEventListener('scroll', () => {
+      const panel = document.getElementById('controlPanel');
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      if (rect.top <= 13) {
+        panel.classList.add('is-pinned');
+      } else {
+        panel.classList.remove('is-pinned');
+      }
+    }, { passive: true });
+
   </script>
 </body>
 </html>

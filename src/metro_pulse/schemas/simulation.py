@@ -32,7 +32,11 @@ class DriverGuidance(BaseModel):
     coasting_start_ratio_pct: float = Field(description="타력주행 개시 비율 (%)")
     dwell_time_limit_sec: int = Field(description="승객 과밀 반영 역 정차 허용 시간 (초)")
     braking_alert: str = Field(description="제동 안전 및 운전 주의 안내 브리핑")
-
+    braking_distance_increase_m: float = Field(description="제동거리 증가분 (m)")
+    early_braking_offset_m: int = Field(description="기준 표지 대비 조기 제동 보정 거리 (m)")
+    motoring_sec: int = Field(description="역간 동력 가속(역행) 권장 시간 (초)")
+    coasting_sec: int = Field(description="역간 관성 주행(타행) 권장 시간 (초)")
+    headway_margin_min: float = Field(description="선행 열차 물리 최소 시격 대비 안전 여유 (분)")
 
 class HourlySimulationItem(BaseModel):
     time_label: str = Field(description="시간대 레이블 (예: 18-19)")
