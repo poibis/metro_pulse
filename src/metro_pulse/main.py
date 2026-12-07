@@ -27,6 +27,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
+    redoc_url=None,
+    docs_url=None,
+    openapi_url=None,
+    swagger_ui_oauth2_redirect_url=None,
+    swagger_ui_init_oauth=None,
     description="서울교통공사 실데이터 기반 AI 관제·승무 통합 시뮬레이터",
     lifespan=lifespan,
 )
